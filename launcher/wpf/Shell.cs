@@ -24,7 +24,7 @@ using System.Windows.Shell;
 using PathShape=System.Windows.Shapes.Path;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyTitle("鬼武者:梦之曙光 · PC 启动器")]
-[assembly:AssemblyVersion("0.4.0.0")]
+[assembly:AssemblyVersion("0.5.0.0")]
 
 // v0.4.0 (2026-11-24): the shell rewritten around one launch flow (Flow.cs), settings saved as they change
 // (DodModel.Save), controller navigation (Gamepad.cs) and a single launcher instance, in a new look the user asked for:
@@ -195,6 +195,8 @@ internal static class RefinedProgram {
    File.WriteAllText(args[1],"d3d11="+(ok?"ok":"fail")+"\ndetail="+detail+"\ngpu="+(gpu.Length==0?"auto":gpu)+"\narguments="+s.Arguments+"\nDOD_CG_HD_DIR="+(env.ContainsKey("DOD_CG_HD_DIR")?env["DOD_CG_HD_DIR"]:"(unset)")+"\nDOD_GPU_AUTO_CAP="+env["DOD_GPU_AUTO_CAP"]+"\n",new System.Text.UTF8Encoding(false));return ok?0:3;}
   // Test: model-level checks on an isolated fixture folder (SelfTest.cs).
   if(args.Length==3&&args[0]=="--selftest")return SelfTest.Run(args[1],args[2]);
+  // RecompLauncher: --prepare (its setup step) and --play (its Play button), without a window (Headless.cs).
+  if(Headless.Handles(args))return Headless.Run(folder,args);
   var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
   // Test modes: an exception escaping to the dispatcher is written next to the results instead of a silent crash.
   if(args.Length>=2&&args[0].StartsWith("--")){string outDir=args[args.Length-1];app.DispatcherUnhandledException+=(s,e)=>{try{Directory.CreateDirectory(outDir);File.AppendAllText(System.IO.Path.Combine(outDir,"unhandled.txt"),e.Exception+"\n\n");}catch{}};}

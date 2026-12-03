@@ -22,6 +22,7 @@ using DodLauncher;
 //      from the disc's program and copies the boot files into game\discA
 //   3. source\build_all.ps1 -Part game, then -Part install into this folder (dod.exe, pcsx2gs.dll, DLLs)
 // The source folder is <launcher>\source (release package) or the launcher's parent (dist\ inside a clone).
+// DodLauncher.exe --prepare runs steps 2 and 3 without a window (Headless.cs: RecompLauncher's setup step).
 internal sealed class DiscCheck { internal bool Ok; internal string Edition = "", Label = "", Error = ""; }
 
 internal static class Setup {
@@ -103,6 +104,51 @@ internal static class Setup {
  static void KillTree(int pid) {
   try { using (var k = Process.Start(new ProcessStartInfo("taskkill", "/PID " + pid + " /T /F") { UseShellExecute = false, CreateNoWindow = true })) k.WaitForExit(15000); } catch { }
  }
+
+ // The build's steps, for the window (RunSetup) and DodLauncher.exe --prepare (Headless.cs).
+ internal static int Generate(string folder, string src, string py, string disc, Action<string> onLine, CancellationToken token) {
+  string args = "-I " + Quote(Path.Combine(src, "tools", "prepare_game.py")) + " generate " + Quote(disc) + " --boot-files " + Quote(Path.Combine(folder, "game", "discA"));
+  return Run(py, args, src, Encoding.UTF8, onLine, token);
+ }
+ // build_all.ps1 with part ("-Part game", "-Part install -Dist <folder>"); PowerShell prints in the OEM code page.
+ internal static int BuildAll(string src, string part, Action<string> onLine, CancellationToken token) {
+  string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
+  var oem = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
+  return Run(ps, "-NoProfile -ExecutionPolicy Bypass -File " + Quote(Path.Combine(src, "build_all.ps1")) + " " + part, src, oem, onLine, token);
+ }
+ // How far -Part game is, 0 to 1, from its "progress done/total" lines (Ninja) or, with the Visual Studio generator,
+ // "compiled N files" every 50 files (about 1,900 in all); -1 for any other line.
+ internal static double CompileFraction(string line) {
+  var n = System.Text.RegularExpressions.Regex.Match(line, @"progress (\d+)/(\d+)");
+  if (n.Success) return Math.Min(1.0, double.Parse(n.Groups[1].Value) / Math.Max(1.0, double.Parse(n.Groups[2].Value)));
+  var m = System.Text.RegularExpressions.Regex.Match(line, @"compiled (\d+) files");
+  return m.Success ? Math.Min(1.0, int.Parse(m.Groups[1].Value) / 1950.0) : -1;
+ }
+
+ // The build id: source\build-id.txt, which tools\make_release.ps1 writes from the files the game is built from, so a
+ // release that changes only the launcher or the docs has the same one. "" without it (a clone): never counts as built.
+ internal static string BuildId(string folder) {
+  string src = SourceDir(folder);
+  if (src == null) return "";
+  try { return File.ReadAllText(Path.Combine(src, "build-id.txt")).Trim(); } catch (IOException) { return ""; }
+ }
+ // dod-build.json next to dod.exe: the build id and the edition of the installed game. Removed before a build starts and
+ // written once it is installed, so a build cut short never counts; --prepare builds nothing while it matches.
+ internal static string StampPath(string folder) { return Path.Combine(folder, "dod-build.json"); }
+ internal static void ClearStamp(string folder) { File.Delete(StampPath(folder)); }
+ internal static void WriteStamp(string folder, string edition) {
+  var stamp = new Dictionary<string, object> { { "build", BuildId(folder) }, { "edition", edition } };
+  File.WriteAllText(StampPath(folder), new JavaScriptSerializer().Serialize(stamp), new UTF8Encoding(false));
+ }
+ // edition null: any edition.
+ internal static bool Built(string folder, string edition) {
+  string id = BuildId(folder);
+  if (id.Length == 0 || !File.Exists(Path.Combine(folder, "dod.exe")) || !File.Exists(StampPath(folder))) return false;
+  try {
+   var stamp = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(File.ReadAllText(StampPath(folder)));
+   return id.Equals(stamp["build"]) && (edition == null || edition.Equals(stamp["edition"]));
+  } catch (Exception) { return false; }
+ }
 }
 
 internal sealed partial class RefinedWindow {
@@ -146,12 +192,12 @@ internal sealed partial class RefinedWindow {
    }));
    Action<string> stage = s => Dispatcher.BeginInvoke(new Action(() => { text.Text = s; SetNotice(s); }));
    string folder = Model.Folder;
-   var oem = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
    string failure = await Task.Run(() => {
+    Setup.ClearStamp(folder);
     // 1. code from the disc (0-25 %)
     stage("1/3 检查光盘并生成游戏代码（约 2–5 分钟）…");
     var lines = new List<string>();
-    int code = Setup.Run(py, "-I " + Setup.Quote(Path.Combine(src, "tools", "prepare_game.py")) + " generate " + Setup.Quote(disc) + " --boot-files " + Setup.Quote(Path.Combine(folder, "game", "discA")), src, Encoding.UTF8, l => {
+    int code = Setup.Generate(folder, src, py, disc, l => {
      lines.Add(l); double p = -1;
      if (l.StartsWith("STEP 2/4")) p = 3; else if (l.StartsWith("STEP 3/4")) p = 5; else if (l.StartsWith("STEP 4/4")) p = 22;
      report(l, p);
@@ -159,24 +205,15 @@ internal sealed partial class RefinedWindow {
     var check = Setup.Parse(lines, code);
     if (code != 0 || !check.Ok) return "生成游戏代码失败：" + (check.Error.Length > 0 ? check.Error + "\n\n" + Setup.Requirement : "代码 " + code);
     Dispatcher.Invoke(new Action(() => { Model.DiscEdition = check.Edition; }));
-    // 2. compile (25-95 %): build_all.ps1 prints "progress done/total" (Ninja) or, with the Visual Studio generator,
-    //    "compiled N files" every 50 files (about 1,900 in all)
+    // 2. compile (25-95 %)
     stage("2/3 编译游戏（首次约 20–60 分钟）…");
-    string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
-    string script = "-NoProfile -ExecutionPolicy Bypass -File " + Setup.Quote(Path.Combine(src, "build_all.ps1"));
-    code = Setup.Run(ps, script + " -Part game", src, oem, l => {
-     double p = -1;
-     var n = System.Text.RegularExpressions.Regex.Match(l, @"progress (\d+)/(\d+)");
-     var m = System.Text.RegularExpressions.Regex.Match(l, @"compiled (\d+) files");
-     if (n.Success) p = 25 + 70 * Math.Min(1.0, double.Parse(n.Groups[1].Value) / Math.Max(1.0, double.Parse(n.Groups[2].Value)));
-     else if (m.Success) p = 25 + 70 * Math.Min(1.0, int.Parse(m.Groups[1].Value) / 1950.0);
-     report(l, p);
-    }, token);
+    code = Setup.BuildAll(src, "-Part game", l => { double f = Setup.CompileFraction(l); report(l, f < 0 ? -1 : 25 + 70 * f); }, token);
     if (code != 0) return "编译失败（代码 " + code + "）。完整记录在 source\\build\\game.log。";
     // 3. install into this folder
     stage("3/3 安装到游戏文件夹…");
-    code = Setup.Run(ps, script + " -Part install -Dist " + Setup.Quote(folder), src, oem, l => report(l, 97), token);
+    code = Setup.BuildAll(src, "-Part install -Dist " + Setup.Quote(folder), l => report(l, 97), token);
     if (code != 0) return "安装失败（代码 " + code + "）。";
+    Setup.WriteStamp(folder, check.Edition);
     report("完成", 100);
     return null;
    });

@@ -16,7 +16,7 @@ using System.Windows.Forms;
 
 namespace DodLauncher
 {
-    internal static class Version { internal const string Text = "0.4.0"; }
+    internal static class Version { internal const string Text = "0.5.0"; }
 
     internal static class PortablePaths
     {
