@@ -2,6 +2,8 @@
 
 [繁體中文](README.zh-TW.md)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 A native Windows build of the PlayStation 2 game *Shin Onimusha: Dawn of Dreams*, made by static recompilation
 ([PS2Recomp-Fixer](https://github.com/w1284603830/PS2Recomp-Fixer)). PCSX2's hardware GS (DX11/DX12) draws the
 picture, PCSX2's microVU runs VU1 and the game's own IOP modules run unmodified.
@@ -37,6 +39,17 @@ Get the launcher from [Releases](../../releases) and pick your disc image. On th
    the game starts directly.
 
 Releases carry the launcher, the engine (GS DLL, ps2_recomp, …) and source code only: no game program or files.
+
+### With RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) can install and set up the game too (Windows only). It asks for Disc 1
+and, unless you have the single-image PC disc, Disc 2 (optional: without it the game stops at the disc change), then
+runs the same build without a window (`DodLauncher.exe --prepare`) and Play starts the game directly
+(`DodLauncher.exe --play`). Install the Visual Studio 2022 Build Tools ("Desktop development with C++",
+[installer](https://aka.ms/vs/17/release/vs_BuildTools.exe)) first: RecompLauncher does not install them. After an
+update the build is only redone when the game's code changed. Saves (`savedata\`), settings (`dod.ini`) and logs
+(`logs\`) stay in the game folder. Not tried on Linux / Proton or the Steam Deck; the build needs Visual Studio, which
+does not run there.
 
 ## Building it yourself
 

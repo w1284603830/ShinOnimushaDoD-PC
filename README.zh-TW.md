@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 以靜態重編譯（[PS2Recomp-Fixer](https://github.com/w1284603830/PS2Recomp-Fixer)）把 PlayStation 2 版《新鬼武者 DAWN OF DREAMS》轉成 Windows 原生程式。
 畫面由 PCSX2 的硬體 GS（DX11/DX12）繪製，VU1 用 PCSX2 的 microVU，IOP 模組照原樣執行。
 
@@ -30,6 +32,14 @@
 3. 在本機編譯遊戲。需要 Microsoft 的 **Visual Studio 2022 Build Tools**（「使用 C++ 的桌面開發」）；沒有的話啟動器會開啟微軟官方安裝程式。第一次編譯需要較長時間，之後直接啟動。
 
 Releases 只提供啟動器、引擎（GS DLL、ps2_recomp 等）與原始碼，不提供遊戲程式或任何遊戲檔案。
+
+### 用 RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) 也可以安裝並準備遊戲（僅限 Windows）。
+它會要求 Disc 1，以及 Disc 2（PC 合盤不需要；Disc 2 可以不放，但遊戲到換碟處會停住），然後在背景執行同一套建置（`DodLauncher.exe --prepare`，不開視窗），按「Play」就直接啟動遊戲（`DodLauncher.exe --play`）。
+請先安裝 Visual Studio 2022 Build Tools（「使用 C++ 的桌面開發」，[安裝程式](https://aka.ms/vs/17/release/vs_BuildTools.exe)），RecompLauncher 不會替你安裝。
+更新後只有在遊戲程式碼有變動時才會重新編譯。存檔（`savedata\`）、設定（`dod.ini`）與日誌（`logs\`）都留在遊戲資料夾。
+尚未在 Linux / Proton 或 Steam Deck 上測試；編譯需要 Visual Studio，在那些環境無法執行。
 
 ## 自行建置
 
