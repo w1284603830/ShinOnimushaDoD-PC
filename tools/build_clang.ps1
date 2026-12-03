@@ -58,7 +58,7 @@ cmd /c "call `"$bat`" >nul 2>&1 && set" | ForEach-Object {
 $tree = Join-Path $buildDir $(if ($Mode -eq 'generate') { 'game-clang-gen' } else { 'game-clang' })
 New-Item -ItemType Directory -Force (Join-Path $tree 'kzvu') | Out-Null
 Copy-Item -Force $kzvuLib (Join-Path $tree 'kzvu\kzvu.lib')   # (link response files: see build_all.ps1)
-$extra = ''; $linkExtra = ''
+$extra = ''; $linkExtra = ''; $profileUse = ''
 switch ($Mode) {
     'generate' {
         $rt = Get-ChildItem (Join-Path (Split-Path $llvmBin -Parent) 'lib\clang') -Recurse -Filter 'clang_rt.profile-x86_64.lib' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -81,7 +81,7 @@ switch ($Mode) {
             & $profdata merge -o $merged @raw
             if ($LASTEXITCODE -ne 0) { throw 'llvm-profdata merge failed' }
         } else { Copy-Item -Force -LiteralPath $ProfileData $merged }
-        $extra = '-fprofile-instr-use=dod.profdata'
+        $profileUse = 'dod.profdata'   # (added to the game's targets only: see clang_profile.cmake)
     }
 }
 
@@ -98,7 +98,8 @@ $configure = @('-S', (Join-Path $src 'PS2Recomp'), '-B', $tree, '-G', 'Ninja', "
     '-DPS2X_ENABLE_FFMPEG=ON', '-DFETCHCONTENT_FULLY_DISCONNECTED=ON', "-DDOD_KZVU_LIB=$(Join-Path $tree 'kzvu\kzvu.lib')",
     "-DCMAKE_CXX_FLAGS=/DWIN32 /D_WINDOWS /EHsc /bigobj /utf-8 /O2 /DNDEBUG -msse4.1 -Wno-everything $extra",
     "-DCMAKE_C_FLAGS=/DWIN32 /D_WINDOWS /utf-8 /O2 /DNDEBUG -msse4.1 -Wno-everything $extra",
-    '-DCMAKE_CXX_FLAGS_RELEASE=', '-DCMAKE_C_FLAGS_RELEASE=', "-DCMAKE_EXE_LINKER_FLAGS=$linkExtra") + $fc
+    '-DCMAKE_CXX_FLAGS_RELEASE=', '-DCMAKE_C_FLAGS_RELEASE=', "-DCMAKE_EXE_LINKER_FLAGS=$linkExtra",
+    "-DCMAKE_PROJECT_PS2RetroX_INCLUDE=$(Join-Path $PSScriptRoot 'clang_profile.cmake')", "-DDOD_PROFILE_USE=$profileUse") + $fc
 if (Test-Path $ffmpeg) { $configure += "-DPS2X_FFMPEG_ARCHIVE=$ffmpeg" }
 
 $log = Join-Path $buildDir "game-clang-$Mode.log"
