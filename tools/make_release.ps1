@@ -4,11 +4,14 @@ param(
 )
 # Maintainer: packs the player download (GitHub Release asset). Run after fetch_deps.ps1 and build_all.ps1 (kzvu, gs,
 # tools) in a clean clone. The package holds NO game code: the runner folder must not contain generated files.
+#   ShinOnimushaDoD-PC-<version>-Windows-x64.zip (the system in the name, for RecompLauncher), holding
 #   ShinOnimushaDoD-PC-<version>\
 #     DodLauncher.exe                 the launcher (launcher\wpf)
+#     recomplauncher.json             how RecompLauncher sets the game up and starts it (from the repository's top)
 #     README.txt                      notes for the player (tools\release-readme.txt)
 #     python\                         embeddable CPython (python.org), runs tools\prepare_game.py
 #     source\                         this repository (git archive of HEAD) plus:
+#       build-id.txt                   what the game is built from (DodLauncher.exe --prepare rebuilds when it changes)
 #       third_party\src\<deps>         the pinned dependencies fetch_deps.ps1 extracted
 #       third_party\_downloads\ffmpeg-*.zip   FFmpeg's pinned prebuilt package (the game's CMake uses it offline)
 #       build\kzvu\Release\kzvu.lib     prebuilt
@@ -55,6 +58,16 @@ Copy-Item (Join-Path $root 'build\pcsx2gs\Release\pcsx2gs.dll') (Join-Path $src 
 Copy-Item -Recurse (Join-Path $root 'build\pcsx2gs\Release\resources') (Join-Path $src 'build\pcsx2gs\Release\resources')
 Copy-Item -Recurse (Join-Path $root 'build\pcsx2gs\Release\shadercache_pcsx2') (Join-Path $src 'build\pcsx2gs\Release\shadercache_pcsx2')
 Copy-Item (Join-Path $root 'build\tools\ps2xRecomp\Release\ps2_recomp.exe') (Join-Path $src 'tools\bin')
+# The build id: SHA-256 over HEAD's entries (mode, blob, path) of every file the game is built from, i.e. all but the
+# launcher, the docs and the release tooling. A release that changes only those keeps the players' builds: RecompLauncher
+# runs DodLauncher.exe --prepare after every update, and it builds again only when this id changed (Setup.Built).
+$notBuilt = '^(launcher/|docs/|README|THIRD_PARTY\.md$|LICENSE$|recomplauncher\.json$|\.git|tools/(make_release\.ps1|release-readme\.txt|build_clang\.ps1|clang_profile\.cmake)$)'
+$entries = @(git -C $root ls-tree -r HEAD | Where-Object { ($_ -split "`t", 2)[1] -notmatch $notBuilt })
+if ($LASTEXITCODE -ne 0 -or $entries.Count -lt 100) { throw "git ls-tree HEAD failed ($($entries.Count) entries)" }
+$hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes(($entries -join "`n") + "`n"))
+$buildId = -join ($hash | ForEach-Object { $_.ToString('x2') })
+[IO.File]::WriteAllText((Join-Path $src 'build-id.txt'), $buildId + "`n", (New-Object Text.UTF8Encoding $false))
+"build id $buildId ($($entries.Count) files)"
 
 # 3. embeddable Python (SHA256 pinned in third_party\sources.lock.json, tools)
 $dl = Join-Path $root 'third_party\_downloads'
@@ -75,7 +88,8 @@ if ($pin[0].sha256 -ne $sha) { Remove-Item $pz; throw "$($python.File): SHA256 $
 $utf8 = New-Object Text.UTF8Encoding $true   # with BOM: Notepad on older Windows shows Chinese correctly
 $notes = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'release-readme.txt'), [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
 [IO.File]::WriteAllText((Join-Path $stage 'README.txt'), $notes.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8)
-$zip = Join-Path $Out "$name.zip"
+Copy-Item (Join-Path $root 'recomplauncher.json') $stage   # next to DodLauncher.exe, where RecompLauncher reads it
+$zip = Join-Path $Out "$name-Windows-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 # entry names with '/' (ZipFile.CreateFromDirectory writes '\' under Windows PowerShell, which other unzip tools
 # take as part of the file name)
