@@ -1,0 +1,44 @@
+{
+  "schema": "shin-onimusha-dod-pc/discs/1",
+  "game": "Shin Onimusha: Dawn of Dreams (新鬼武者 DAWN OF DREAMS)",
+  "note": "The PC code is generated from the Japanese ELF. A disc is accepted when its ELF, after the known edition changes below are put back, is byte-identical to that ELF. The Japanese discs are Redump 32488 (disc 1) and 32487 (disc 2); both carry the same ELF.",
+  "boot": {
+    "SLPM_662.75": "disc 1",
+    "SLPM_662.76": "disc 2"
+  },
+  "version": "1.02",
+  "elf": {
+    "size": 5792728,
+    "sha256": "2b6016b330f4057188476093afe345fc0e4a37e8a8a91d5b0c8d929885e6bc21"
+  },
+  "edition_changes": [
+    {
+      "va": "0x2ac760", "jp": "0x27bdff40", "other": "0x03e00008",
+      "what": "single-disc image: the disc check before an area loads returns at once (jr ra)"
+    },
+    {
+      "va": "0x2ac764", "jp": "0x3c02004e", "other": "0x00000000",
+      "what": "single-disc image: delay slot of that jr ra (nop)"
+    },
+    {
+      "va": "0x326d48", "jp": "0x14830009", "other": "0x10000009",
+      "what": "Chinese editions: the prologue movie loads its native subtitle file in Japanese-voice mode",
+      "edition": "zh",
+      "patch": "apply_cg_subtitles.py"
+    }
+  ],
+  "editions": {
+    "jp": {
+      "zh-TW": "日版（主程式與 Redump 相同）",
+      "en": "Japanese release (ELF identical to Redump)"
+    },
+    "zh": {
+      "zh-TW": "日版為底的中文版",
+      "en": "Chinese edition built on the Japanese release"
+    }
+  },
+  "requirements": {
+    "zh-TW": "需要日版《新鬼武者 DAWN OF DREAMS》：Disc 1 SLPM-66275 + Disc 2 SLPM-66276（VER 1.02），或以日版為底的中文版（雙碟或 PC 合盤）。美版、歐版不支援。",
+    "en": "Needs the Japanese Shin Onimusha: Dawn of Dreams: disc 1 SLPM-66275 + disc 2 SLPM-66276 (VER 1.02), or a Chinese edition built on it (two discs or the single-image PC disc). The US and European releases are not supported."
+  }
+}

@@ -1,0 +1,40 @@
+# Build output (build_all.ps1) and the installed game
+/build/
+/dist/
+
+# Unmodified, version-pinned dependencies: fetch_deps.ps1 downloads them (THIRD_PARTY.md)
+/third_party/_downloads/
+/third_party/src/raylib/
+/third_party/src/SDL2-2.30.9/
+/third_party/src/elfio/
+/third_party/src/fmt/
+/third_party/src/rabbitizer/
+/third_party/src/toml11/
+/third_party/src/libdwarf/
+/third_party/src/nlohmann_json/
+
+# Code that ps2_recomp generates from your disc (tools/prepare_game.py): it contains the game's program and must
+# never be committed or shared
+/third_party/src/PS2Recomp/ps2xRuntime/src/runner/*_0x*.cpp
+/third_party/src/PS2Recomp/ps2xRuntime/src/runner/zz_*.cpp
+/third_party/src/PS2Recomp/ps2xRuntime/src/runner/register_functions.cpp
+/third_party/src/PS2Recomp/ps2xRuntime/src/runner/dod_prefer_parent_entries.inc
+/third_party/src/PS2Recomp/ps2xRuntime/src/runner/generated.json
+/third_party/src/PS2Recomp/ps2xRuntime/include/ps2_recompiled_functions.h
+/third_party/src/PS2Recomp/ps2xRuntime/include/ps2_recompiled_functions_added.h
+/third_party/src/PS2Recomp/ps2xRuntime/include/ps2_recompiled_stubs.h
+
+# Game files must never be committed
+*.iso
+*.ISO
+*.bin
+*.chd
+/game/
+SLPM_*
+# (not a game file: PCSX2 GS shaders compiled ahead, seeded into the game folder's shadercache_pcsx2)
+!/third_party/src/pcsx2gs/pcsx2-gs/shadercache/*.bin
+
+# Editors / tools
+.vs/
+__pycache__/
+*.pyc

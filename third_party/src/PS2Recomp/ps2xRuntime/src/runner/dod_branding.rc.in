@@ -1,0 +1,4 @@
+// UTF-8: the asset paths can hold any characters (a game folder with a Chinese name)
+#pragma code_page(65001)
+101 ICON "@DOD_BRANDING_ASSETS@/dod.ico"
+102 RCDATA "@DOD_BRANDING_ASSETS@/dod-logo.png"
