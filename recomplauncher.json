@@ -1,0 +1,160 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Shin Onimusha: Dawn of Dreams",
+  "repo": "w1284603830/ShinOnimushaDoD-PC",
+  "inputs": [
+    {
+      "id": "disc1",
+      "label": "Disc 1",
+      "help": "The Japanese release, SLPM-66275 VER 1.02, or a Chinese edition built on it. The single-image PC disc goes here too. US and European discs don't work.",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "iso9660": "SLPM_662.75" },
+      "dumps": [{ "name": "Japan", "size": 4695162880, "crc32": "62e3c4ff" }]
+    },
+    {
+      "id": "disc2",
+      "label": "Disc 2",
+      "help": "SLPM-66276. Leave it empty with the single-image PC disc. Without it, the game stops where it asks for Disc 2.",
+      "role": "disc",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "iso9660": "SLPM_662.76" },
+      "dumps": [{ "name": "Japan", "size": 4695162880, "crc32": "01d4d6b7" }]
+    }
+  ],
+  "start": {
+    "program": ["DodLauncher.exe"],
+    "args": ["--play", "--disc1={input:disc1}", "--disc2={input:disc2}"]
+  },
+  "prepare": {
+    "program": ["DodLauncher.exe"],
+    "args": ["--prepare", "--disc1={input:disc1}", "--disc2={input:disc2}"],
+    "label": "Generates the game's code from your Disc 1 and compiles it on this PC (20-60 minutes the first time). Needs the Visual Studio 2022 Build Tools with C++.",
+    "done": ["{install}/dod.exe", "{install}/dod-build.json"]
+  },
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{install}/dod.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "display", "label": "Display Mode", "group": "Display",
+      "help": "Full screen keeps the desktop's resolution. Borderless switches away faster with Alt+Tab.",
+      "choices": [
+        { "label": "Window", "set": { "fullscreen": "0" } },
+        { "label": "Borderless Full Screen", "set": { "fullscreen": "1", "fullscreen_mode": "borderless" } },
+        { "label": "Full Screen", "set": { "fullscreen": "1", "fullscreen_mode": "exclusive" } }
+      ],
+      "defaults": { "fullscreen": "0", "fullscreen_mode": "exclusive" }
+    },
+    {
+      "id": "window", "label": "Window Size", "group": "Display",
+      "when": { "fullscreen": "0" },
+      "choices": [
+        { "label": "640 × 480", "set": { "window": "640x480" } },
+        { "label": "800 × 600", "set": { "window": "800x600" } },
+        { "label": "1024 × 768", "set": { "window": "1024x768" } },
+        { "label": "1280 × 720", "set": { "window": "1280x720" } },
+        { "label": "1280 × 960", "set": { "window": "1280x960" } },
+        { "label": "1600 × 900", "set": { "window": "1600x900" } },
+        { "label": "1920 × 1080", "set": { "window": "1920x1080" } },
+        { "label": "1920 × 1440", "set": { "window": "1920x1440" } },
+        { "label": "2560 × 1440", "set": { "window": "2560x1440" } },
+        { "label": "3840 × 2160", "set": { "window": "3840x2160" } }
+      ],
+      "defaults": { "window": "640x448" }
+    },
+    {
+      "id": "aspect", "label": "Aspect Ratio", "group": "Display",
+      "help": "16:9 shows more of the scene at the sides. Menus and movies stay 4:3.",
+      "choices": [
+        { "label": "4:3 (Original)", "set": { "aspect": "4:3" } },
+        { "label": "16:9 Widescreen", "set": { "aspect": "16:9" } }
+      ],
+      "defaults": { "aspect": "4:3" }
+    },
+    {
+      "id": "render_profile", "label": "Render Quality", "group": "Graphics",
+      "help": "How sharp the 3D picture is drawn. Low and Balanced cap it for weaker graphics cards, without supersampling.",
+      "choices": [
+        { "label": "Automatic", "set": { "render_profile": "0" } },
+        { "label": "Low (up to 1×)", "set": { "render_profile": "1" } },
+        { "label": "Balanced (up to 2×)", "set": { "render_profile": "2" } },
+        { "label": "Full (screen resolution)", "set": { "render_profile": "3" } }
+      ],
+      "defaults": { "render_profile": "0" }
+    },
+    {
+      "id": "ssaa", "label": "Supersampling", "group": "Graphics",
+      "help": "Draws the 3D picture larger than the screen and scales it down, for smoother edges. Needs a stronger graphics card.",
+      "choices": [
+        { "label": "Off", "set": { "ssaa": "1" } },
+        { "label": "1.5×", "set": { "ssaa": "1.5" } },
+        { "label": "2×", "set": { "ssaa": "2" } }
+      ],
+      "defaults": { "ssaa": "1" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Sound",
+      "slider": { "key": "volume", "min": 0, "max": 100, "step": 5 },
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "p1_device", "label": "Player 1", "group": "Controls",
+      "help": "Automatic takes the first controller, or the keyboard when none is plugged in.",
+      "choices": [
+        { "label": "Automatic", "set": { "p1_device": "auto" } },
+        { "label": "Controller", "set": { "p1_device": "gamepad" } },
+        { "label": "Keyboard", "set": { "p1_device": "keyboard" } }
+      ],
+      "defaults": { "p1_device": "auto" }
+    },
+    {
+      "id": "p2_device", "label": "Player 2", "group": "Controls",
+      "help": "The next controller, or Player 2's own keys on the keyboard.",
+      "choices": [
+        { "label": "Second Controller", "set": { "p2_device": "gamepad" } },
+        { "label": "Keyboard", "set": { "p2_device": "keyboard" } },
+        { "label": "Off", "set": { "p2_device": "off" } }
+      ],
+      "defaults": { "p2_device": "gamepad" }
+    },
+    {
+      "id": "rumble", "label": "Vibration", "group": "Controls",
+      "choices": [
+        { "label": "On", "set": { "rumble": "1" } },
+        { "label": "Off", "set": { "rumble": "0" } }
+      ],
+      "defaults": { "rumble": "1" }
+    },
+    {
+      "id": "ingame_menu", "label": "In-Game Menu", "group": "Controls",
+      "help": "Hold Esc, or Start on Player 1's controller, for the display and controller options and Quit.",
+      "choices": [
+        { "label": "On", "set": { "ingame_menu": "1" } },
+        { "label": "Off", "set": { "ingame_menu": "0" } }
+      ],
+      "defaults": { "ingame_menu": "1" }
+    }
+  ],
+  "saves": ["{install}/savedata", "{install}/dod.ini"],
+  "folders": {
+    "saves": [{ "path": "{install}/savedata" }],
+    "logs": [{ "path": "{install}/logs" }],
+    "build": [{ "path": "{install}/source/build" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Saves", "help": "The memory card saves.", "open": "saves" },
+    { "id": "logs", "label": "Logs", "help": "last-run.log is the last run's log, for a bug report.", "open": "logs" },
+    { "id": "build-cache", "label": "Delete Build Cache", "help": "The compiler's files, several GB. The game still plays; the next build after an update starts from the beginning.", "clear": "build/game" }
+  ],
+  "exit_codes": {
+    "218955777": "The game isn't built yet. Set it up again from the game's page.",
+    "218955778": "Disc 1 can't be read, or isn't Shin Onimusha: Dawn of Dreams (Japan). Pick it again on the game's page.",
+    "218955779": "The game is already running."
+  },
+  "system": {
+    "windows": { "version": "10", "graphics": { "d3d11": "10_0" } }
+  }
+}
