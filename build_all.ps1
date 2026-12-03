@@ -161,15 +161,16 @@ if ($Part -in 'all', 'game') {
     Step 'game' (@('-S', (Join-Path $src 'PS2Recomp'), '-B', $gameDir) + $gameGen + $gameCommon + $fc + $game) @('ps2EntryRunner')
 }
 if ($Part -in 'all', 'install') {
-    if ($Exe -ne '') { $exe = Get-Item -LiteralPath $Exe }   # e.g. tools\build_clang.ps1's build
-    else { $exe = Get-ChildItem -Recurse -Filter ps2EntryRunner.exe (Join-Path $BuildDir 'game') -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    # ($gameExe, not $exe: PowerShell names ignore case, so $exe would be the [string] parameter $Exe)
+    if ($Exe -ne '') { $gameExe = Get-Item -LiteralPath $Exe }   # e.g. tools\build_clang.ps1's build
+    else { $gameExe = Get-ChildItem -Recurse -Filter ps2EntryRunner.exe (Join-Path $BuildDir 'game') -ErrorAction SilentlyContinue | Select-Object -First 1 }
     $gs = Join-Path $BuildDir 'pcsx2gs\Release\pcsx2gs.dll'
-    if (-not $exe) { throw 'the game is not built (build_all.ps1 -Part game)' }
+    if (-not $gameExe) { throw 'the game is not built (build_all.ps1 -Part game)' }
     if (-not (Test-Path $gs)) { throw 'pcsx2gs.dll is not built (build_all.ps1 -Part gs)' }
     "STEP install -> $Dist"
     New-Item -ItemType Directory -Force $Dist | Out-Null
-    Copy-Item -Force $exe.FullName (Join-Path $Dist 'dod.exe')
-    Get-ChildItem $exe.DirectoryName -Filter *.dll | Copy-Item -Force -Destination $Dist   # FFmpeg (copied there by the build)
+    Copy-Item -Force $gameExe.FullName (Join-Path $Dist 'dod.exe')
+    Get-ChildItem $gameExe.DirectoryName -Filter *.dll | Copy-Item -Force -Destination $Dist   # FFmpeg (copied there by the build)
     Copy-Item -Force $gs $Dist
     Copy-Item -Recurse -Force (Join-Path $BuildDir 'pcsx2gs\Release\resources') $Dist
     # the licenses of the FFmpeg DLLs (and the libraries in them) travel with the DLLs
